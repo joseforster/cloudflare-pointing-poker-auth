@@ -4,26 +4,17 @@
  */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "auth-worker",
+	"name": "pointing-poker-ult-auth",
 	"main": "src/index.ts",
 	"compatibility_date": "2025-10-08",
 	"upload_source_maps": true,
-	"migrations": [
+	"secrets_store_secrets": [
 		{
-			"new_sqlite_classes": [
-				"MyDurableObject"
-			],
-			"tag": "v1"
+			"binding": "SECRET",
+			"store_id": "c82a3b22fad045d2b3815e71cc81b279",
+			"secret_name": "pointing-poker-ult-secret"
 		}
 	],
-	"durable_objects": {
-		"bindings": [
-			{
-				"class_name": "MyDurableObject",
-				"name": "MY_DURABLE_OBJECT"
-			}
-		]
-	},
 	"observability": {
 		"enabled": true
 	}
