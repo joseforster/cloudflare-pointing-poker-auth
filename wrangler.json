@@ -5,7 +5,7 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "pointing-poker-ult-auth",
-	"main": "src/index.ts",
+	"main": "src/controller.ts",
 	"compatibility_date": "2025-10-08",
 	"upload_source_maps": true,
 	"secrets_store_secrets": [

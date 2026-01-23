@@ -1,26 +1,33 @@
-import { CODE } from "./authorize";
+import { CODE } from "./indexController";
+import { errorPage } from "../pages/errorPage";
 import { SignJWT, generateKeyPair } from "jose"
 
-export async function tokenEndpoint(request: Request): Promise<Response> {
+export async function tokenController(request: Request): Promise<Response> {
     let url = new URL(request.url);
 
     let code = url.searchParams.get("code");
 
     if (!code) {
-        json("No code found.");
+        return new Response(errorPage("No Code found", "Missing Code parameter."), {
+            headers: { "content-type": "text/html;charset=UTF-8" },
+            status: 400
+        });
     }
 
     if (code !== CODE) {
-        json("Invalid code.");
+        return new Response(errorPage("Invalid Code", "The code is valid."), {
+            headers: { "content-type": "text/html;charset=UTF-8" },
+            status: 401
+        });
     }
 
     const { privateKey } = await getKeyPair()
 
     const jwt = await new SignJWT({
-        sub: "cloudflare-pointing-poker",
-        email: "auth@teste.com",
+        sub: "auth.pointingpokerult",
+        email: "auth@pointingpoker.com",
         iss: new URL(request.url).origin,
-        aud: "cloudflare-access",
+        aud: "pointingpokerult",
     })
         .setProtectedHeader({ alg: "RS256", kid: "1" })
         .setIssuedAt()

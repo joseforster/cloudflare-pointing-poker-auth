@@ -11,9 +11,9 @@
  * Learn more at https://developers.cloudflare.com/durable-objects
  */
 
-import { authorizeEndpoint } from "./endpoints/authorize";
-import { certificateEndpoint } from "./endpoints/certificate";
-import { tokenEndpoint } from "./endpoints/token";
+import { indexController } from "./controllers/indexController";
+import { certificateController } from "./controllers/certificateController";
+import { tokenController } from "./controllers/tokenController";
 
 export default {
 	/**
@@ -31,12 +31,12 @@ export default {
 		let url = new URL(request.url);
 
 		switch (url.pathname) {
-			case "/authorize":
-				return authorizeEndpoint(request, env);
+			case "/":
+				return indexController(request, env);
 			case "/certificate":
-				return certificateEndpoint();
+				return certificateController();
 			case "/token":
-				return tokenEndpoint(request);
+				return tokenController(request);
 			default:
 				return new Response("Not found", { status: 404 });
 		}
