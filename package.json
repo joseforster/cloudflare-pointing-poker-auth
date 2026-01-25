@@ -3,8 +3,7 @@
 	"cloudflare": {
 		"label": "Durable Objects Starter",
 		"products": [
-			"Workers",
-			"Durable Objects"
+			"Workers"
 		],
 		"categories": [
 			"storage"

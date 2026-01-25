@@ -1,54 +1,65 @@
-# Durable Objects Starter
+# Custom OIDC Provider (Cloudflare Workers)
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/templates/tree/main/hello-world-do-template)
+Minimal OpenID Connect (OIDC) identity provider built on **Cloudflare Workers** and **Durable Objects**.
 
-<!-- dash-content-start -->
+This project implements the **Authorization Code flow** for personal use and is published for reference and learning.
 
-This is a [Durable Object](https://developers.cloudflare.com/durable-objects/) starter template. It comes with a `sayHello` method that returns `Hello World!`.
+---
 
-<!-- dash-content-end -->
+## Features
 
-Outside of this repo, you can start a new project with this template using [C3](https://developers.cloudflare.com/pages/get-started/c3/) (the `create-cloudflare` CLI):
+* `/authorize`, `/token` and `/certificate` endpoints
+* Authorization Code flow
+* Access token + ID token (JWT)
+* JWKS endpoint
+* Durable Objects for one-time authorization codes
+* Client authentication and redirect URI validation
 
-```bash
-npm create cloudflare@latest -- --template=cloudflare/templates/hello-world-do-template
+---
+
+## Architecture
+
+```
+Client → / → login → code
+Client → /token → tokens
+
+Worker
+  └─ Durable Objects (authorization codes)
 ```
 
-## Getting Started
+Durable Objects are used to ensure strong consistency and single-use codes.
 
-First, run:
+---
+
+## Development
 
 ```bash
 npm install
-# or
-yarn install
-# or
-pnpm install
-# or
-bun install
-```
-
-Then run the development server (using the package manager of your choice):
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:8787](http://localhost:8787) with your browser to see the result.
+Worker runs at:
 
-You can start editing the project by modifying `src/index.ts`.
+```
+http://localhost:8787
+```
 
-## Deploying To Production
+---
 
-| Command             | Action                                |
-| :------------------ | :------------------------------------ |
-| `npm run deploy`    | Deploy your application to Cloudflare |
-| `npm wrangler tail` | View real-time logs for all Workers   |
+## Deployment
 
-## Learn More
+```bash
+npm run deploy
+```
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Durable Objects](https://developers.cloudflare.com/durable-objects/) - learn about Durable Objects
+## Notes
 
-Your feedback and contributions are welcome!
+* Production configuration, secrets, and user storage are not included.
+
+---
+
+## License
+
+MIT

@@ -1,9 +1,9 @@
-export function indexPage() {
+export function authorizePage() {
     return `<!DOCTYPE html>
             <html lang="en">
             <head>
             <meta charset="UTF-8" />
-            <title>ULT Auth</title>
+            <title>Auth</title>
 
             <link
                 href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
@@ -14,8 +14,7 @@ export function indexPage() {
 
             <div class="card shadow rounded-4 p-4" style="width: 400px;">
                 <span class="text-primary mb-3">
-                    <span class="fs-3 fw-semibold">Pointing Poker</span>
-                    <span class="fs-3 fw-bold">ULT Auth</span>
+                    <span class="fs-3 fw-bold">Auth</span>
                 </span>
 
                 <form method="POST">

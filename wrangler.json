@@ -4,46 +4,41 @@
  */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "pointing-poker-ult-auth",
-	"main": "src/controller.ts",
+	"name": "auth",
+	"main": "src/index.ts",
 	"compatibility_date": "2025-10-08",
 	"upload_source_maps": true,
 	"secrets_store_secrets": [
 		{
 			"binding": "SECRET",
 			"store_id": "c82a3b22fad045d2b3815e71cc81b279",
-			"secret_name": "pointing-poker-ult-secret"
+			"secret_name": "auth-secret"
+		},
+		{
+			"binding": "PRIVATE_KEY",
+			"store_id": "c82a3b22fad045d2b3815e71cc81b279",
+			"secret_name": "private-key"
+		},
+		{
+			"binding": "PUBLIC_KEY",
+			"store_id": "c82a3b22fad045d2b3815e71cc81b279",
+			"secret_name": "public-key"
+		},
+		{
+			"binding": "APP_ID",
+			"store_id": "c82a3b22fad045d2b3815e71cc81b279",
+			"secret_name": "auth-identity-provider-id"
 		}
 	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "TOKEN_CODE_MANAGER",
+				"class_name": "TokenCodeManager"
+			}
+		]
+	},
 	"observability": {
 		"enabled": true
 	}
-	/**
-	 * Smart Placement
-	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
-	 */
-	// "placement": {  "mode": "smart" }
-	/**
-	 * Bindings
-	 * Bindings allow your Worker to interact with resources on the Cloudflare Developer Platform, including
-	 * databases, object storage, AI inference, real-time communication and more.
-	 * https://developers.cloudflare.com/workers/runtime-apis/bindings/
-	 */
-	/**
-	 * Environment Variables
-	 * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
-	 * Note: Use secrets to store sensitive data.
-	 * https://developers.cloudflare.com/workers/configuration/secrets/
-	 */
-	// "vars": {  "MY_VARIABLE": "production_value" }
-	/**
-	 * Static Assets
-	 * https://developers.cloudflare.com/workers/static-assets/binding/
-	 */
-	// "assets": {  "directory": "./public/",  "binding": "ASSETS" }
-	/**
-	 * Service Bindings (communicate between multiple Workers)
-	 * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings
-	 */
-	// "services": [  {   "binding": "MY_SERVICE",   "service": "my-service"  } ]
 }
