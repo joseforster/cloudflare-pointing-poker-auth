@@ -1,9 +1,10 @@
-import { exportJWK } from "jose"
+import { exportJWK, importSPKI } from "jose"
 import { json } from "./token-controller"
-import { getKey } from "../models/keys-manager";
 
 export async function certificateController(env: Env): Promise<Response> {
-    let publicKey = await getKey(await env.PUBLIC_KEY.get());
-    const jwk = await exportJWK(publicKey)
-    return json({ keys: [{ ...jwk, alg: "RS256", use: "sig", kid: "1" }] })
+    let publicKey = await importSPKI(await env.PUBLIC_KEY.get(), "ES256");
+    let jwk = await exportJWK(publicKey)
+    let jsonRetorno = json({ keys: [{ ...jwk, alg: "ES256", use: "sig", kid: "1" }] })
+
+    return jsonRetorno;
 }

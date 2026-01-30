@@ -1,49 +1,43 @@
-import { errorPage } from "../pages/error-page";
-import { SignJWT } from "jose"
-import { getKey } from "../models/keys-manager";
+import { SignJWT, importPKCS8 } from "jose"
 
 export async function tokenController(request: Request, env: Env): Promise<Response> {
-    let url = new URL(request.url);
 
-    let code = url.searchParams.get("code");
+    let form = await request.formData();
+
+    let code = form.get("code");
 
     if (!code) {
-        return new Response(errorPage("No Code found", "Missing Code parameter."), {
-            headers: { "content-type": "text/html;charset=UTF-8" },
-            status: 400
-        });
-    }
+        let errorId = crypto.randomUUID();
 
-    let state = url.searchParams.get("state");
+        console.log(`{ERROR: CODE_MISSING, ERROR_ID: ${errorId}}`);
 
-    if (!state) {
-        return new Response(errorPage("No State found", "Missing State parameter."), {
-            headers: { "content-type": "text/html;charset=UTF-8" },
-            status: 400
-        });
+        return new Response(null, { status: 400, headers: { "X-Error-Id": errorId } });
     }
 
     let tokenCodeManager = env.TOKEN_CODE_MANAGER.getByName("A");
 
-    if (await !tokenCodeManager.doesCodeMatch(state, code)) {
-        return new Response(errorPage("Invalid Code", "The code is valid."), {
-            headers: { "content-type": "text/html;charset=UTF-8" },
-            status: 401
-        });
+    let isCodeValid = await tokenCodeManager.isCodeValid(code.toString());
+
+    if (!isCodeValid) {
+        let errorId = crypto.randomUUID();
+
+        console.log(`{ERROR: CODE_INVALID, ERROR_ID: ${errorId}}`);
+
+        return new Response(null, { status: 422, headers: { "X-Error-Id": errorId } });
     }
 
-    let privateKey = await getKey(await env.PRIVATE_KEY.get());
+    let privateKey = await importPKCS8(await env.PRIVATE_KEY.get(), "ES256");
 
-    const jwt = await new SignJWT({
+    let jwt = await new SignJWT({
         sub: "auth.joseforster",
         email: "auth@joseforster.com",
         iss: new URL(request.url).origin,
-        aud: "auth",
+        aud: await env.APP_ID.get(),
     })
-        .setProtectedHeader({ alg: "RS256", kid: "1" })
+        .setProtectedHeader({ alg: "ES256", kid: "1" })
         .setIssuedAt()
         .setExpirationTime("1h")
-        .sign(privateKey)
+        .sign(privateKey);
 
     return json({
         access_token: jwt,

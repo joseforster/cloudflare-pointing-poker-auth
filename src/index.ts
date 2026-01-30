@@ -20,11 +20,11 @@ export default {
 
 		switch (url.pathname) {
 			case "/authorize":
-				return authorizeController(request, env);
-			case "/certificate":
-				return certificateController(env);
+				return await authorizeController(request, env);
 			case "/token":
-				return tokenController(request, env);
+				return await tokenController(request, env);
+			case "/certificate":
+				return await certificateController(env);
 			default:
 				return new Response(notFoundPage(), {
 					headers: { "content-type": "text/html;charset=UTF-8" },
@@ -34,6 +34,7 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 
+const MILISECONDS_TO_EXPIRE = 300000;
 
 export class TokenCodeManager extends DurableObject<Env> {
 	constructor(ctx: DurableObjectState, env: Env) {
@@ -41,19 +42,38 @@ export class TokenCodeManager extends DurableObject<Env> {
 		super(ctx, env)
 	}
 
-	async createCode(state: string): Promise<string> {
+	createCode(): string {
 
 		let code = crypto.randomUUID();
 
-		await this.ctx.storage.put(state, code);
+		let expiresAt = Date.now() + MILISECONDS_TO_EXPIRE;
+
+		this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS TokenCode (id INTEGER PRIMARY KEY, code TEXT, expires_at INTEGER);");
+
+		this.ctx.storage.sql.exec("INSERT INTO TokenCode(code, expires_at) VALUES (?, ?);", code, expiresAt);
 
 		return code;
 	}
 
-	async doesCodeMatch(state: string, code: string): Promise<boolean> {
+	isCodeValid(code: string): boolean {
 
-		let actualCode = await this.ctx.storage.get(state);
+		let cursor = this.ctx.storage.sql.exec("select expires_at from TokenCode where code = ?;", code);
 
-		return actualCode === code;
+		let row = cursor.toArray()[0];
+
+		if (!row) {
+
+			console.log(`{ERROR: CODE_DOES_NOT_EXISTS, CODE: ${code}}`);
+
+			return false;
+		}
+
+		if (Date.now() > Number(row.expiresAt)) {
+			console.log(`{ERROR: CODE_EXPIRED, CODE: ${code}}`);
+		}
+
+		this.ctx.storage.sql.exec("DELETE FROM TokenCode WHERE code = ?;", code);
+
+		return true;
 	}
 }

@@ -14,7 +14,9 @@ export async function authorizeController(request: Request, env: Env): Promise<R
 
         let form = await request.formData();
 
-        if (form.get("secret") !== await env.SECRET.get()) {
+        let secret = await env.MY_SECRET.get();
+
+        if (form.get("secret") !== secret) {
             return new Response(errorPage("Unauthorized", "The secret is not correct."), {
                 headers: { "content-type": "text/html;charset=UTF-8" },
                 status: 401
@@ -23,9 +25,9 @@ export async function authorizeController(request: Request, env: Env): Promise<R
 
         let currentUrl = new URL(request.url);
 
-        let appId = currentUrl.searchParams.get("client_id");
+        let clientId = currentUrl.searchParams.get("client_id");
 
-        if (!appId || appId !== await env.APP_ID.get()) {
+        if (!clientId || clientId !== await env.APP_ID.get()) {
             return new Response(errorPage("Unauthorized", "Client not authorized."), {
                 headers: { "content-type": "text/html;charset=UTF-8" },
                 status: 401
@@ -54,7 +56,7 @@ export async function authorizeController(request: Request, env: Env): Promise<R
 
         let tokenCodeManager = env.TOKEN_CODE_MANAGER.getByName("A");
 
-        let code = await tokenCodeManager.createCode(state);
+        let code = await tokenCodeManager.createCode();
 
         redirectUrl.searchParams.append("code", code);
         redirectUrl.searchParams.append("state", state);

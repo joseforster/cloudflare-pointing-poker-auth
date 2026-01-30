@@ -4,7 +4,7 @@ export function errorPage(title: string, error: string) {
         <html lang="en">
         <head>
         <meta charset="UTF-8" />
-        <title>Auth Error</title>
+        <title>Auth</title>
 
         <link
             href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
@@ -19,10 +19,10 @@ export function errorPage(title: string, error: string) {
             </span>
 
             <form method="GET">
-                <span class="text-danger fs-3">${error}</span>
+                <span class="text-danger mb-3">${error}</span>
 
-                <button type="submit" class="btn btn-primary w-100">
-                    Authenticate
+                <button type="submit" class="btn btn-primary w-100 mt-3">
+                    Try Again
                 </button>
             </form>
         </div>

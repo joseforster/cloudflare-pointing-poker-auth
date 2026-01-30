@@ -18,9 +18,9 @@
 	],
 	"secrets_store_secrets": [
 		{
-			"binding": "SECRET",
+			"binding": "MY_SECRET",
 			"store_id": "c82a3b22fad045d2b3815e71cc81b279",
-			"secret_name": "auth-secret"
+			"secret_name": "my-auth-secret"
 		},
 		{
 			"binding": "PRIVATE_KEY",
@@ -47,6 +47,7 @@
 		]
 	},
 	"observability": {
-		"enabled": true
+		"enabled": true,
+		"head_sampling_rate": 1
 	}
 }
