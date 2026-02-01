@@ -1,4 +1,11 @@
-export function errorPage(title: string, error: string) {
+export function getErrorPage(title: string, error: string, errorStatus: number): Response {
+    return new Response(getErrorPageHtml(title, error), {
+        headers: { "content-type": "text/html;charset=UTF-8" },
+        status: errorStatus
+    });
+}
+
+function getErrorPageHtml(title: string, error: string) {
     return `
         <!DOCTYPE html>
         <html lang="en">
@@ -30,4 +37,4 @@ export function errorPage(title: string, error: string) {
         </body>
         </html>
     `;
-}
+} 

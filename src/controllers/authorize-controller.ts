@@ -1,71 +1,98 @@
-import { errorPage } from "../pages/error-page";
+import { getErrorPage } from "../pages/error-page";
 import { authorizePage } from "../pages/authorize-page";
 import { notFoundPage } from "../pages/not-found-page";
 
-export async function authorizeController(request: Request, env: Env): Promise<Response> {
+export class AuthorizeController {
 
-    if (request.method == "GET") {
+    readonly request: Request;
+    readonly env: Env;
+
+    redirectUrl!: string
+    errorPage!: Response;
+    state!: string;
+
+    constructor(request: Request, env: Env) {
+        this.request = request;
+        this.env = env;
+    }
+
+
+    async handleRequest(): Promise<Response> {
+        switch (this.request.method) {
+            case "GET":
+                return this.handleGetRequest();
+            case "POST":
+                return this.handlePostRequest();
+            default:
+                return notFoundPage();
+        }
+    }
+
+
+    handleGetRequest(): Response {
         return new Response(authorizePage(), {
             headers: { "content-type": "text/html;charset=UTF-8" },
         });
     }
 
-    if (request.method == "POST") {
+    async handlePostRequest(): Promise<Response> {
 
-        let form = await request.formData();
+        await this.validateRequest();
 
-        let secret = await env.MY_SECRET.get();
-
-        if (form.get("secret") !== secret) {
-            return new Response(errorPage("Unauthorized", "The secret is not correct."), {
-                headers: { "content-type": "text/html;charset=UTF-8" },
-                status: 401
-            });
+        if (this.errorPage) {
+            return this.errorPage!;
         }
 
-        let currentUrl = new URL(request.url);
+        this.setFields();
+
+        let redirectUrl = new URL(this.redirectUrl);
+
+        let tokenCodeManager = this.env.TOKEN_CODE_MANAGER.getByName("A");
+
+        let code = await tokenCodeManager.createCode();
+
+        redirectUrl.searchParams.append("code", code);
+        redirectUrl.searchParams.append("state", this.state);
+
+        return Response.redirect(redirectUrl.toString(), 302);
+    }
+
+    async validateRequest(): Promise<void> {
+        let form = await this.request.formData();
+
+        if (form.get("secret") !== await this.env.MY_SECRET.get()) {
+            this.errorPage = getErrorPage("Unauthorized", "The secret is not correct.", 401);
+            return;
+        }
+
+        let currentUrl = new URL(this.request.url);
 
         let clientId = currentUrl.searchParams.get("client_id");
 
-        if (!clientId || clientId !== await env.APP_ID.get()) {
-            return new Response(errorPage("Unauthorized", "Client not authorized."), {
-                headers: { "content-type": "text/html;charset=UTF-8" },
-                status: 401
-            });
+        if (!clientId || clientId !== await this.env.APP_ID.get()) {
+            this.errorPage = getErrorPage("Unauthorized", "Client not authorized.", 401);
+            return;
         }
 
         let state = currentUrl.searchParams.get("state");
 
         if (!state) {
-            return new Response(errorPage("No State found", "Missing State parameter."), {
-                headers: { "content-type": "text/html;charset=UTF-8" },
-                status: 400
-            });
+            this.errorPage = getErrorPage("No State found", "Missing State parameter.", 400);
+            return;
         }
 
         let redirect = currentUrl.searchParams.get("redirect_uri");
 
         if (!redirect) {
-            return new Response(errorPage("No Redirect found", "Missing Redirect URI parameter."), {
-                headers: { "content-type": "text/html;charset=UTF-8" },
-                status: 400
-            });
+            this.errorPage = getErrorPage("No Redirect found", "Missing Redirect URI parameter.", 400);
+            return;
         }
-
-        let redirectUrl = new URL(redirect);
-
-        let tokenCodeManager = env.TOKEN_CODE_MANAGER.getByName("A");
-
-        let code = await tokenCodeManager.createCode();
-
-        redirectUrl.searchParams.append("code", code);
-        redirectUrl.searchParams.append("state", state);
-
-        return Response.redirect(redirectUrl.toString(), 302);
     }
 
-    return new Response(notFoundPage(), {
-        headers: { "content-type": "text/html;charset=UTF-8" },
-        status: 404
-    });
+    setFields() {
+        let currentUrl = new URL(this.request.url);
+
+        this.redirectUrl = currentUrl.searchParams.get("redirect_uri")!;
+        this.state = currentUrl.searchParams.get("state")!;
+    }
 }

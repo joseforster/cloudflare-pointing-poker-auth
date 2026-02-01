@@ -1,6 +1,6 @@
-import { authorizeController } from "./controllers/authorize-controller";
+import { AuthorizeController } from "./controllers/authorize-controller";
 import { certificateController } from "./controllers/certificate-controller";
-import { tokenController } from "./controllers/token-controller";
+import { TokenController } from "./controllers/token-controller";
 import { notFoundPage } from "./pages/not-found-page";
 import { DurableObject } from "cloudflare:workers";
 
@@ -20,16 +20,17 @@ export default {
 
 		switch (url.pathname) {
 			case "/authorize":
-				return await authorizeController(request, env);
+				let authorizeController = new AuthorizeController(request, env);
+
+				return await authorizeController.handleRequest();
 			case "/token":
-				return await tokenController(request, env);
+				let tokenController = new TokenController(request, env);
+
+				return tokenController.createToken();
 			case "/certificate":
 				return await certificateController(env);
 			default:
-				return new Response(notFoundPage(), {
-					headers: { "content-type": "text/html;charset=UTF-8" },
-					status: 404
-				});
+				return notFoundPage();
 		}
 	},
 } satisfies ExportedHandler<Env>;
@@ -57,7 +58,7 @@ export class TokenCodeManager extends DurableObject<Env> {
 
 	isCodeValid(code: string): boolean {
 
-		let cursor = this.ctx.storage.sql.exec("select expires_at from TokenCode where code = ?;", code);
+		let cursor = this.ctx.storage.sql.exec("SELECT expires_at FROM TokenCode WHERE code = ?;", code);
 
 		let row = cursor.toArray()[0];
 
@@ -70,6 +71,8 @@ export class TokenCodeManager extends DurableObject<Env> {
 
 		if (Date.now() > Number(row.expiresAt)) {
 			console.log(`{ERROR: CODE_EXPIRED, CODE: ${code}}`);
+
+			return false;
 		}
 
 		this.ctx.storage.sql.exec("DELETE FROM TokenCode WHERE code = ?;", code);

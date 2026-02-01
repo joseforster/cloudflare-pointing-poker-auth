@@ -1,5 +1,12 @@
 export function notFoundPage() {
-    return `
+    return new Response(htmlPage, {
+        headers: { "content-type": "text/html;charset=UTF-8" },
+        status: 404
+    });
+}
+
+
+const htmlPage = `
         <!DOCTYPE html>
         <html lang="en">
         <head>
@@ -21,5 +28,4 @@ export function notFoundPage() {
 
         </body>
         </html>
-    `
-}
+    `;
