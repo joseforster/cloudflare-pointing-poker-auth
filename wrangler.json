@@ -12,6 +12,15 @@
 		{
 			"tag": "v1",
 			"new_sqlite_classes": [
+				"TokenCodeManager"
+			]
+		},
+		{
+			"tag": "v2",
+			"deleted_classes": [
+				"TokenCodeManager"
+			],
+			"new_sqlite_classes": [
 				"UserManager"
 			]
 		}
