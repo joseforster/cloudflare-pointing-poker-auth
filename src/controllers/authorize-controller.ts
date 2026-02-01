@@ -10,6 +10,7 @@ export class AuthorizeController {
     redirectUrl!: string
     errorPage!: Response;
     state!: string;
+    username!: string;
 
     constructor(request: Request, env: Env) {
         this.request = request;
@@ -47,9 +48,9 @@ export class AuthorizeController {
 
         let redirectUrl = new URL(this.redirectUrl);
 
-        let tokenCodeManager = this.env.TOKEN_CODE_MANAGER.getByName("A");
+        let userManager = this.env.USER_MANAGER.getByName("A");
 
-        let code = await tokenCodeManager.createCode();
+        let code = await userManager.createUser(this.username);
 
         redirectUrl.searchParams.append("code", code);
         redirectUrl.searchParams.append("state", this.state);
@@ -87,12 +88,21 @@ export class AuthorizeController {
             this.errorPage = getErrorPage("No Redirect found", "Missing Redirect URI parameter.", 400);
             return;
         }
+
+        let username = form.get("username");
+
+        if (!username) {
+            this.errorPage = getErrorPage("No Username found", "Username is required.", 400);
+            return;
+        }
     }
 
-    setFields() {
+    async setFields() {
         let currentUrl = new URL(this.request.url);
 
         this.redirectUrl = currentUrl.searchParams.get("redirect_uri")!;
         this.state = currentUrl.searchParams.get("state")!;
+
+        this.username = await this.request.formData().then(t => t.get("username")!.toString());
     }
 }

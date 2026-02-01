@@ -20,6 +20,14 @@ export function authorizePage() {
 
     <form method="POST">
         <input
+        type="text"
+        name="username"
+        class="form-control mb-3"
+        placeholder="Username"
+        required
+        />
+
+        <input
             type="text"
             name="secret"
             class="form-control mb-3"
@@ -35,7 +43,7 @@ export function authorizePage() {
 
 <!-- Footer -->
 <footer class="text-muted small opacity-75 mb-2">
-    v1.0.1
+    v1.1.0
 </footer>
 
 </body>

@@ -1,6 +1,7 @@
 import { AuthorizeController } from "./controllers/authorize-controller";
 import { certificateController } from "./controllers/certificate-controller";
 import { TokenController } from "./controllers/token-controller";
+import { User } from "./models/User";
 import { notFoundPage } from "./pages/not-found-page";
 import { DurableObject } from "cloudflare:workers";
 
@@ -35,30 +36,33 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 
-const MILISECONDS_TO_EXPIRE = 300000;
 
-export class TokenCodeManager extends DurableObject<Env> {
+
+export class UserManager extends DurableObject<Env> {
+
+	MILISECONDS_TO_EXPIRE = 300000;
+
 	constructor(ctx: DurableObjectState, env: Env) {
 		// Required, as we are extending the base class.
 		super(ctx, env)
 	}
 
-	createCode(): string {
+	createUser(username: string): string {
 
 		let code = crypto.randomUUID();
 
-		let expiresAt = Date.now() + MILISECONDS_TO_EXPIRE;
+		let expiresAt = Date.now() + this.MILISECONDS_TO_EXPIRE;
 
-		this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS TokenCode (id INTEGER PRIMARY KEY, code TEXT, expires_at INTEGER);");
+		this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS User (id INTEGER PRIMARY KEY, code TEXT, username TEXT, expires_at INTEGER);");
 
-		this.ctx.storage.sql.exec("INSERT INTO TokenCode(code, expires_at) VALUES (?, ?);", code, expiresAt);
+		this.ctx.storage.sql.exec("INSERT INTO User(code, username, expires_at) VALUES (?, ?, ?);", code, username, expiresAt);
 
 		return code;
 	}
 
-	isCodeValid(code: string): boolean {
+	isUserValid(code: string): boolean {
 
-		let cursor = this.ctx.storage.sql.exec("SELECT expires_at FROM TokenCode WHERE code = ?;", code);
+		let cursor = this.ctx.storage.sql.exec("SELECT username, expires_at FROM User WHERE code = ?;", code);
 
 		let row = cursor.toArray()[0];
 
@@ -70,13 +74,28 @@ export class TokenCodeManager extends DurableObject<Env> {
 		}
 
 		if (Date.now() > Number(row.expiresAt)) {
-			console.log(`{ERROR: CODE_EXPIRED, CODE: ${code}}`);
+			console.log(`{ERROR: CODE_EXPIRED, USERNAME: ${row.username!.toString()}}`);
 
 			return false;
 		}
 
-		this.ctx.storage.sql.exec("DELETE FROM TokenCode WHERE code = ?;", code);
-
 		return true;
+	}
+
+	getUserByCode(code: string): User | null {
+		let cursor = this.ctx.storage.sql.exec("SELECT id, username FROM User WHERE code = ?;", code);
+
+		let row = cursor.toArray()[0];
+
+		if (!row) {
+			console.log(`{ERROR: NO_USERNAME_FOR_CODE, CODE: ${code!.toString()}}`);
+			return null;
+		}
+
+		return new User(row.id!.toString(), row.username!.toString());
+	}
+
+	deleteUserById(id: string): void {
+		this.ctx.storage.sql.exec("DELETE FROM User WHERE id = ?;", id);
 	}
 }

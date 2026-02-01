@@ -1,21 +1,28 @@
 import { SignJWT, importPKCS8 } from "jose";
 import { createJsonResponse } from "../helpers/json-helper";
+import { UserManager } from "..";
 
 export class TokenController {
 
     readonly request: Request;
     readonly env: Env;
+    readonly userManager: DurableObjectStub<UserManager>;
 
     errorPage!: Response;
 
     constructor(request: Request, env: Env) {
         this.request = request;
         this.env = env;
+        this.userManager = this.env.USER_MANAGER.getByName("A");
     }
 
     async createToken(): Promise<Response> {
 
-        await this.validateRequest();
+        let form = await this.request.formData();
+
+        let code = form.get("code");
+
+        await this.validateRequest(code);
 
         if (this.errorPage) {
             return this.errorPage;
@@ -23,29 +30,35 @@ export class TokenController {
 
         let privateKey = await importPKCS8(await this.env.PRIVATE_KEY.get(), "ES256");
 
+        let user = await this.userManager.getUserByCode(code!.toString());
+
+        if (!user) {
+            console.log(`{ERROR: NO_USER_FOR_CODE, CODE: ${code!.toString()}}`);
+            return new Response(`Error while trying to get user from code ${code!.toString()}.`, { status: 422 });
+        }
+
+        await this.userManager.deleteUserById(user.id);
+
         let jwt = await new SignJWT({
-            sub: "auth.joseforster",
-            email: "auth@joseforster.com",
+            sub: user.id,
+            name: user.username,
             iss: new URL(this.request.url).origin,
             aud: await this.env.APP_ID.get(),
         })
             .setProtectedHeader({ alg: "ES256", kid: "1" })
             .setIssuedAt()
-            .setExpirationTime("1h")
+            .setExpirationTime("8h")
             .sign(privateKey);
 
         return createJsonResponse({
             access_token: jwt,
             id_token: jwt,
             token_type: "Bearer",
-            expires_in: 3600
+            expires_in: 28800
         });
     }
 
-    async validateRequest(): Promise<void> {
-        let form = await this.request.formData();
-
-        let code = form.get("code");
+    async validateRequest(code: FormDataEntryValue | null): Promise<void> {
 
         if (!code) {
             let errorId = crypto.randomUUID();
@@ -56,9 +69,7 @@ export class TokenController {
             return;
         }
 
-        let tokenCodeManager = this.env.TOKEN_CODE_MANAGER.getByName("A");
-
-        let isCodeValid = await tokenCodeManager.isCodeValid(code!.toString());
+        let isCodeValid = await this.userManager.isUserValid(code!.toString());
 
         if (!isCodeValid) {
             let errorId = crypto.randomUUID();

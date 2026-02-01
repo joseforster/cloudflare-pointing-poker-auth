@@ -12,7 +12,7 @@
 		{
 			"tag": "v1",
 			"new_sqlite_classes": [
-				"TokenCodeManager"
+				"UserManager"
 			]
 		}
 	],
@@ -41,8 +41,8 @@
 	"durable_objects": {
 		"bindings": [
 			{
-				"name": "TOKEN_CODE_MANAGER",
-				"class_name": "TokenCodeManager"
+				"name": "USER_MANAGER",
+				"class_name": "UserManager"
 			}
 		]
 	},
