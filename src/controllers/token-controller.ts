@@ -13,7 +13,7 @@ export class TokenController {
     constructor(request: Request, env: Env) {
         this.request = request;
         this.env = env;
-        this.userManager = this.env.USER_MANAGER.getByName("A");
+        this.userManager = env.USER_MANAGER.getByName("A");
     }
 
     async createToken(): Promise<Response> {
@@ -21,6 +21,9 @@ export class TokenController {
         let form = await this.request.formData();
 
         let code = form.get("code");
+
+        console.log("Parameters received from callback:");
+        console.log(form.forEach((value, key) => console.log(`${key} : ${value!.toString()}`)))
 
         await this.validateRequest(code);
 
@@ -42,6 +45,7 @@ export class TokenController {
         let jwt = await new SignJWT({
             sub: user.id,
             name: user.username,
+            email: user.username + "@auth.com",
             iss: new URL(this.request.url).origin,
             aud: await this.env.APP_ID.get(),
         })

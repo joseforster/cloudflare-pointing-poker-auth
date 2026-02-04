@@ -44,13 +44,13 @@ export class AuthorizeController {
             return this.errorPage!;
         }
 
-        this.setFields();
-
         let redirectUrl = new URL(this.redirectUrl);
 
         let userManager = this.env.USER_MANAGER.getByName("A");
 
-        let code = await userManager.createUser(this.username);
+        let code = crypto.randomUUID();
+
+        await userManager.createUser(this.username, code);
 
         redirectUrl.searchParams.append("code", code);
         redirectUrl.searchParams.append("state", this.state);
@@ -65,6 +65,15 @@ export class AuthorizeController {
             this.errorPage = getErrorPage("Unauthorized", "The secret is not correct.", 401);
             return;
         }
+
+        let username = form.get("username");
+
+        if (!username) {
+            this.errorPage = getErrorPage("No Username found", "Username is required.", 400);
+            return;
+        }
+
+        this.username = username!.toString();
 
         let currentUrl = new URL(this.request.url);
 
@@ -82,6 +91,8 @@ export class AuthorizeController {
             return;
         }
 
+        this.state = state;
+
         let redirect = currentUrl.searchParams.get("redirect_uri");
 
         if (!redirect) {
@@ -89,20 +100,6 @@ export class AuthorizeController {
             return;
         }
 
-        let username = form.get("username");
-
-        if (!username) {
-            this.errorPage = getErrorPage("No Username found", "Username is required.", 400);
-            return;
-        }
-    }
-
-    async setFields() {
-        let currentUrl = new URL(this.request.url);
-
-        this.redirectUrl = currentUrl.searchParams.get("redirect_uri")!;
-        this.state = currentUrl.searchParams.get("state")!;
-
-        this.username = await this.request.formData().then(t => t.get("username")!.toString());
+        this.redirectUrl = redirect;
     }
 }

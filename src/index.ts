@@ -47,17 +47,15 @@ export class UserManager extends DurableObject<Env> {
 		super(ctx, env)
 	}
 
-	createUser(username: string): string {
+	createUser(username: string, code: string): void {
 
-		let code = crypto.randomUUID();
+		let now = Date.now();
 
-		let expiresAt = Date.now() + this.MILISECONDS_TO_EXPIRE;
+		let expiresAt = now + this.MILISECONDS_TO_EXPIRE;
 
-		this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS User (id INTEGER PRIMARY KEY, code TEXT, username TEXT, expires_at INTEGER);");
+		this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS User (id INTEGER PRIMARY KEY, code TEXT, username TEXT, created_at TEXT, expires_at INTEGER);");
 
-		this.ctx.storage.sql.exec("INSERT INTO User(code, username, expires_at) VALUES (?, ?, ?);", code, username, expiresAt);
-
-		return code;
+		this.ctx.storage.sql.exec("INSERT INTO User(code, username, created_at, expires_at) VALUES (?, ?, ?, ?);", code, username, new Date(now).toString(), expiresAt);
 	}
 
 	isUserValid(code: string): boolean {
@@ -82,7 +80,7 @@ export class UserManager extends DurableObject<Env> {
 		return true;
 	}
 
-	getUserByCode(code: string): User | null {
+	getUserByCode(code: string) {
 		let cursor = this.ctx.storage.sql.exec("SELECT id, username FROM User WHERE code = ?;", code);
 
 		let row = cursor.toArray()[0];
@@ -92,7 +90,7 @@ export class UserManager extends DurableObject<Env> {
 			return null;
 		}
 
-		return new User(row.id!.toString(), row.username!.toString());
+		return { id: row.id!.toString(), username: row.username!.toString() };
 	}
 
 	deleteUserById(id: string): void {
