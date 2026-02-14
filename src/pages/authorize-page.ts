@@ -43,7 +43,7 @@ export function authorizePage() {
 
 <!-- Footer -->
 <footer class="text-muted small opacity-75 mb-2">
-    v2.0.0
+    v3.0.0
 </footer>
 
 </body>

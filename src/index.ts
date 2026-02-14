@@ -1,7 +1,7 @@
 import { AuthorizeController } from "./controllers/authorize-controller";
 import { certificateController } from "./controllers/certificate-controller";
 import { TokenController } from "./controllers/token-controller";
-import { User } from "./models/User";
+import { UserModel } from "./models/user-model";
 import { notFoundPage } from "./pages/not-found-page";
 import { DurableObject } from "cloudflare:workers";
 
@@ -40,60 +40,49 @@ export default {
 
 export class UserManager extends DurableObject<Env> {
 
-	MILISECONDS_TO_EXPIRE = 300000;
+	FIVE_MINUTES_IN_MILISECONDS: number = 300000;
 
 	constructor(ctx: DurableObjectState, env: Env) {
 		// Required, as we are extending the base class.
-		super(ctx, env)
+		super(ctx, env);
 	}
 
-	createUser(username: string, code: string): void {
+	alarm(alarmInfo?: AlarmInvocationInfo): void | Promise<void> {
+		console.log("Alarm activated.");
 
-		let now = Date.now();
-
-		let expiresAt = now + this.MILISECONDS_TO_EXPIRE;
-
-		this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS User (id INTEGER PRIMARY KEY, code TEXT, username TEXT, created_at TEXT, expires_at INTEGER);");
-
-		this.ctx.storage.sql.exec("INSERT INTO User(code, username, created_at, expires_at) VALUES (?, ?, ?, ?);", code, username, new Date(now).toString(), expiresAt);
+		this.ctx.storage.list().then((map) => {
+			map.forEach((key, value) => {
+				console.log(`key ${key} value ${value}`);
+			})
+		}).catch((ex) => {
+			console.log("Error deleting all records.");
+		}).finally(() => {
+			this.ctx.storage.deleteAll();
+			console.log("All records deleted.");
+		});
 	}
 
-	isUserValid(code: string): boolean {
+	async createUser(username: string, code: string): Promise<void> {
 
-		let cursor = this.ctx.storage.sql.exec("SELECT username, expires_at FROM User WHERE code = ?;", code);
+		let userModel = new UserModel(crypto.randomUUID(), username);
 
-		let row = cursor.toArray()[0];
+		await this.ctx.storage.put(code, userModel.toJSON());
 
-		if (!row) {
+		let fiveMinutesFromNow = Date.now() + this.FIVE_MINUTES_IN_MILISECONDS;
 
-			console.log(`{ERROR: CODE_DOES_NOT_EXISTS, CODE: ${code}}`);
+		this.ctx.storage.setAlarm(fiveMinutesFromNow);
 
-			return false;
-		}
-
-		if (Date.now() > Number(row.expiresAt)) {
-			console.log(`{ERROR: CODE_EXPIRED, USERNAME: ${row.username!.toString()}}`);
-
-			return false;
-		}
-
-		return true;
+		console.log(`Alarm created for ${new Date(fiveMinutesFromNow).toString()}`);
 	}
 
-	getUserByCode(code: string) {
-		let cursor = this.ctx.storage.sql.exec("SELECT id, username FROM User WHERE code = ?;", code);
-
-		let row = cursor.toArray()[0];
-
-		if (!row) {
-			console.log(`{ERROR: NO_USERNAME_FOR_CODE, CODE: ${code!.toString()}}`);
-			return null;
-		}
-
-		return { id: row.id!.toString(), username: row.username!.toString() };
+	async getUserByCode(code: string): Promise<{ id: string, username: string } | undefined> {
+		return await this.ctx.storage.get(code);
 	}
 
-	deleteUserById(id: string): void {
-		this.ctx.storage.sql.exec("DELETE FROM User WHERE id = ?;", id);
+	deleteUser(code: string): void {
+		this.ctx.storage.delete(code);
+		console.log("User deleted.");
+		this.ctx.storage.deleteAlarm();
+		console.log("Alarm deleted.");
 	}
 }

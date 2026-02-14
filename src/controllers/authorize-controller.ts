@@ -17,7 +17,6 @@ export class AuthorizeController {
         this.env = env;
     }
 
-
     async handleRequest(): Promise<Response> {
         switch (this.request.method) {
             case "GET":
@@ -28,7 +27,6 @@ export class AuthorizeController {
                 return notFoundPage();
         }
     }
-
 
     handleGetRequest(): Response {
         return new Response(authorizePage(), {
@@ -46,11 +44,13 @@ export class AuthorizeController {
 
         let redirectUrl = new URL(this.redirectUrl);
 
-        let userManager = this.env.USER_MANAGER.getByName("A");
-
         let code = crypto.randomUUID();
 
-        await userManager.createUser(this.username, code);
+        let durableObjectId = this.env.USER_MANAGER.idFromName(code);
+
+        let stub = this.env.USER_MANAGER.get(durableObjectId);
+
+        await stub.createUser(this.username, code);
 
         redirectUrl.searchParams.append("code", code);
         redirectUrl.searchParams.append("state", this.state);

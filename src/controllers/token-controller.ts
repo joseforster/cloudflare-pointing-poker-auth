@@ -1,46 +1,46 @@
 import { SignJWT, importPKCS8 } from "jose";
 import { createJsonResponse } from "../helpers/json-helper";
-import { UserManager } from "..";
 
 export class TokenController {
 
     readonly request: Request;
     readonly env: Env;
-    readonly userManager: DurableObjectStub<UserManager>;
 
-    errorPage!: Response;
+    errorResponse!: Response;
 
     constructor(request: Request, env: Env) {
         this.request = request;
         this.env = env;
-        this.userManager = env.USER_MANAGER.getByName("A");
     }
 
     async createToken(): Promise<Response> {
 
         let form = await this.request.formData();
 
-        let code = form.get("code");
+        this.logParametersFromRequest(form);
 
-        console.log("Parameters received from callback:");
-        console.log(form.forEach((value, key) => console.log(`${key} : ${value!.toString()}`)))
+        let code = form.get("code");
 
         await this.validateRequest(code);
 
-        if (this.errorPage) {
-            return this.errorPage;
+        if (this.errorResponse) {
+            return this.errorResponse;
         }
 
-        let privateKey = await importPKCS8(await this.env.PRIVATE_KEY.get(), "ES256");
+        let durableObjectId = this.env.USER_MANAGER.idFromName(code!.toString());
 
-        let user = await this.userManager.getUserByCode(code!.toString());
+        let stub = this.env.USER_MANAGER.get(durableObjectId);
+
+        let user = await stub.getUserByCode(code!.toString());
 
         if (!user) {
             console.log(`{ERROR: NO_USER_FOR_CODE, CODE: ${code!.toString()}}`);
-            return new Response(`Error while trying to get user from code ${code!.toString()}.`, { status: 422 });
+            return createJsonResponse({ error: `Error while trying to get user from code ${code!.toString()}.` })
         }
 
-        await this.userManager.deleteUserById(user.id);
+        await stub.deleteUser(code!.toString());
+
+        let privateKey = await importPKCS8(await this.env.PRIVATE_KEY.get(), "ES256");
 
         let jwt = await new SignJWT({
             sub: user.id,
@@ -55,33 +55,24 @@ export class TokenController {
             .sign(privateKey);
 
         return createJsonResponse({
-            access_token: jwt,
+            access_token: crypto.randomUUID(),
             id_token: jwt,
             token_type: "Bearer",
             expires_in: 28800
         });
     }
 
-    async validateRequest(code: FormDataEntryValue | null): Promise<void> {
+    private logParametersFromRequest(form: FormData) {
+        console.log("Parameters received from callback:");
+        form.forEach((value, key) => console.log(`${key} : ${value!.toString()}`));
+    }
+
+    private async validateRequest(code: FormDataEntryValue | null): Promise<void> {
 
         if (!code) {
-            let errorId = crypto.randomUUID();
-
-            console.log(`{ERROR: CODE_MISSING, ERROR_ID: ${errorId}}`);
-
-            this.errorPage = new Response("Code is missing.", { status: 400, headers: { "X-Error-Id": errorId } });
-            return;
-        }
-
-        let isCodeValid = await this.userManager.isUserValid(code!.toString());
-
-        if (!isCodeValid) {
-            let errorId = crypto.randomUUID();
-
-            console.log(`{ERROR: CODE_INVALID, ERROR_ID: ${errorId}}`);
-
-            this.errorPage = new Response("Invalid code.", { status: 422, headers: { "X-Error-Id": errorId } });
-            return;
-        }
+            console.log(`{ERROR: CODE_MISSING}`);
+            this.errorResponse = createJsonResponse({ error: "Code is missing." })
+        };
+        return;
     }
 }
