@@ -1,6 +1,4 @@
-import { getErrorPage } from "../pages/error-page";
 import { authorizePage } from "../pages/authorize-page";
-import { notFoundPage } from "../pages/not-found-page";
 
 export class AuthorizeController {
 
@@ -8,7 +6,7 @@ export class AuthorizeController {
     readonly env: Env;
 
     redirectUrl!: string
-    errorPage!: Response;
+    error!: string;
     state!: string;
     username!: string;
 
@@ -24,7 +22,7 @@ export class AuthorizeController {
             case "POST":
                 return this.handlePostRequest();
             default:
-                return notFoundPage();
+                return new Response("Not Found.", { status: 404 });
         }
     }
 
@@ -38,8 +36,10 @@ export class AuthorizeController {
 
         await this.validateRequest();
 
-        if (this.errorPage) {
-            return this.errorPage!;
+        if (this.error) {
+            return new Response(authorizePage(this.error), {
+                headers: { "content-type": "text/html;charset=UTF-8" },
+            });
         }
 
         let redirectUrl = new URL(this.redirectUrl);
@@ -62,14 +62,14 @@ export class AuthorizeController {
         let form = await this.request.formData();
 
         if (form.get("secret") !== await this.env.MY_SECRET.get()) {
-            this.errorPage = getErrorPage("Unauthorized", "The secret is not correct.", 401);
+            this.error = "The secret is not correct.";
             return;
         }
 
         let username = form.get("username");
 
         if (!username) {
-            this.errorPage = getErrorPage("No Username found", "Username is required.", 400);
+            this.error = "Username is required.";
             return;
         }
 
@@ -80,14 +80,14 @@ export class AuthorizeController {
         let clientId = currentUrl.searchParams.get("client_id");
 
         if (!clientId || clientId !== await this.env.APP_ID.get()) {
-            this.errorPage = getErrorPage("Unauthorized", "Client not authorized.", 401);
+            this.error = "Client not authorized.";
             return;
         }
 
         let state = currentUrl.searchParams.get("state");
 
         if (!state) {
-            this.errorPage = getErrorPage("No State found", "Missing State parameter.", 400);
+            this.error = "Missing State parameter.";
             return;
         }
 
@@ -96,7 +96,7 @@ export class AuthorizeController {
         let redirect = currentUrl.searchParams.get("redirect_uri");
 
         if (!redirect) {
-            this.errorPage = getErrorPage("No Redirect found", "Missing Redirect URI parameter.", 400);
+            this.error = "Missing Redirect URI parameter.";
             return;
         }
 

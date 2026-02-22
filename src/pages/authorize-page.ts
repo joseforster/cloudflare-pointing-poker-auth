@@ -1,4 +1,4 @@
-export function authorizePage() {
+export function authorizePage(error: string = "") {
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -38,7 +38,10 @@ export function authorizePage() {
         <button type="submit" class="btn btn-primary w-100">
             Authenticate
         </button>
+        
+        <span class="text-danger m-2">${error}</span>
     </form>
+
 </div>
 
 <!-- Footer -->

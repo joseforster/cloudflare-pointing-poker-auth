@@ -45,20 +45,22 @@ export class TokenController {
         let jwt = await new SignJWT({
             sub: user.id,
             name: user.username,
-            email: user.username + "@auth.com",
+            email: user.username + "@my-auth.com",
             iss: new URL(this.request.url).origin,
             aud: await this.env.APP_ID.get(),
         })
             .setProtectedHeader({ alg: "ES256", kid: "1" })
             .setIssuedAt()
-            .setExpirationTime("8h")
+            .setExpirationTime("12h")
             .sign(privateKey);
+
+        console.log(`Token generated successfully for user ${user.username}.`);
 
         return createJsonResponse({
             access_token: crypto.randomUUID(),
             id_token: jwt,
             token_type: "Bearer",
-            expires_in: 28800
+            expires_in: 43200
         });
     }
 

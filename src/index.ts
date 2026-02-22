@@ -2,7 +2,6 @@ import { AuthorizeController } from "./controllers/authorize-controller";
 import { certificateController } from "./controllers/certificate-controller";
 import { TokenController } from "./controllers/token-controller";
 import { UserModel } from "./models/user-model";
-import { notFoundPage } from "./pages/not-found-page";
 import { DurableObject } from "cloudflare:workers";
 
 export default {
@@ -31,7 +30,7 @@ export default {
 			case "/certificate":
 				return await certificateController(env);
 			default:
-				return notFoundPage();
+				return new Response("Not Found.", { status: 404 });
 		}
 	},
 } satisfies ExportedHandler<Env>;
@@ -51,14 +50,18 @@ export class UserManager extends DurableObject<Env> {
 		console.log("Alarm activated.");
 
 		this.ctx.storage.list().then((map) => {
+			console.log("All records will be deleted.");
+
 			map.forEach((key, value) => {
 				console.log(`key ${key} value ${value}`);
-			})
+			});
+
+			this.ctx.storage.deleteAll();
+
+			console.log("All records deleted.");
+
 		}).catch((ex) => {
 			console.log("Error deleting all records.");
-		}).finally(() => {
-			this.ctx.storage.deleteAll();
-			console.log("All records deleted.");
 		});
 	}
 
@@ -68,11 +71,13 @@ export class UserManager extends DurableObject<Env> {
 
 		await this.ctx.storage.put(code, userModel.toJSON());
 
+		console.log(`User ${username} created for code ${code}.`);
+
 		let fiveMinutesFromNow = Date.now() + this.FIVE_MINUTES_IN_MILISECONDS;
 
 		this.ctx.storage.setAlarm(fiveMinutesFromNow);
 
-		console.log(`Alarm created for ${new Date(fiveMinutesFromNow).toString()}`);
+		console.log(`Alarm created for ${new Date(fiveMinutesFromNow).toString()} for user ${username}.`);
 	}
 
 	async getUserByCode(code: string): Promise<{ id: string, username: string } | undefined> {
@@ -81,7 +86,7 @@ export class UserManager extends DurableObject<Env> {
 
 	deleteUser(code: string): void {
 		this.ctx.storage.delete(code);
-		console.log("User deleted.");
+		console.log(`User for code ${code} deleted.`);
 		this.ctx.storage.deleteAlarm();
 		console.log("Alarm deleted.");
 	}
